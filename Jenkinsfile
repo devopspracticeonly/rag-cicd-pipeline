@@ -8,6 +8,8 @@ pipeline {
 
     environment {
         COMPOSE_PROJECT_NAME = 'rag-demo'
+		LLM_MODEL = 'llama3.2:1b'
+
     }
 
     stages {
@@ -46,10 +48,10 @@ pipeline {
         }
 
         stage('Deploy') {
-            steps {
-                sh 'docker compose up -d rag'
-            }
-        }
+			steps {
+				sh 'docker compose up -d --force-recreate rag'
+			}
+		}
 
         stage('Health check') {
             steps {

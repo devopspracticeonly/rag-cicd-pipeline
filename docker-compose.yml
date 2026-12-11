@@ -1,3 +1,4 @@
+
 services:
   ollama:
     image: ollama/ollama:latest
@@ -8,12 +9,13 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+
   rag:
     build: .
     environment:
       OLLAMA_BASE_URL: http://ollama:11434
-      LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
-      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+      LLM_MODEL: ${LLM_MODEL:-llama3.2:1b}
+      EMBED_MODEL: nomic-embed-text
       INDEX_DIR: /index
     volumes:
       - index:/index
@@ -22,6 +24,7 @@ services:
     depends_on:
       ollama:
         condition: service_healthy
+
 volumes:
   models:
   index:
