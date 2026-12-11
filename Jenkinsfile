@@ -54,16 +54,20 @@ pipeline {
 		}
 
         stage('Health check') {
-            steps {
-                sh '''
-                    curl --retry 15 \
-                         --retry-connrefused \
-                         --retry-delay 2 \
-                         --max-time 10 \
-                         -fsS http://host.docker.internal:8000/health
-                '''
-            }
-        }
+			steps {
+				sh '''
+					echo "Waiting for RAG application..."
+
+					curl --retry 20 \
+						--retry-all-errors \
+						--retry-delay 5 \
+						--max-time 10 \
+						-fsS http://host.docker.internal:8000/health
+
+					echo "Health check passed"
+				'''
+			}
+		}
 
         stage('RAG query test') {
             steps {
