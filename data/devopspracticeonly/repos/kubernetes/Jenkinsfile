@@ -1,0 +1,112 @@
+pipeline {
+
+    agent any
+
+    parameters {
+
+        string(
+            name: 'IMAGE_TAG',
+			defaultValue: 'latest',
+            description: 'ECR image tag to deploy'
+        )
+    }
+
+    environment {
+
+        AWS_REGION = 'ap-south-1'
+
+        EKS_CLUSTER = 'cluster3'
+
+        ECR_REGISTRY = '736865445725.dkr.ecr.ap-south-1.amazonaws.com'
+
+        ECR_REPOSITORY = 'microservice-demo'
+    }
+
+    stages {
+
+        stage('Authenticate AWS') {
+
+            steps {
+
+                sh '''
+                    aws sts get-caller-identity
+                '''
+            }
+        }
+
+        stage('Connect to EKS') {
+
+            steps {
+
+                sh '''
+                    aws eks update-kubeconfig \
+                        --region ${AWS_REGION} \
+                        --name ${EKS_CLUSTER}
+
+                    kubectl get nodes
+                '''
+            }
+        }
+
+        stage('Deploy') {
+
+            steps {
+
+                sh '''
+                    IMAGE="${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
+
+                    echo "Deploying image:"
+                    echo "${IMAGE}"
+
+                    sed "s|IMAGE_PLACEHOLDER|${IMAGE}|g" \
+                        k8s/deployment.yaml \
+                        > k8s/deployment-generated.yaml
+
+                    kubectl apply \
+                        -f k8s/deployment-generated.yaml
+
+                    kubectl apply \
+                        -f k8s/service.yaml
+                '''
+            }
+        }
+
+        stage('Verify Deployment') {
+
+            steps {
+
+                sh '''
+                    kubectl rollout status \
+                        deployment/my-app \
+                        --timeout=5m
+
+                    kubectl get pods
+
+                    kubectl get deployment my-app
+                '''
+            }
+        }
+    }
+
+    post {
+
+        success {
+
+            echo "Deployment successful."
+        }
+
+        failure {
+
+            echo "Deployment failed."
+
+            sh '''
+                kubectl rollout status \
+                    deployment/my-app \
+                    --timeout=30s || true
+
+                kubectl get pods
+            '''
+        }
+    }
+}
+
