@@ -14,8 +14,8 @@ pipeline {
         stage('Ingest and index') { steps { sh 'docker compose run --rm rag python -m app.ingest' } }
         stage('Deploy') { steps { sh 'docker compose up -d rag' } }
         stage('Smoke test') { steps { sh '''
-            curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://localhost:8000/health
-            curl --max-time 300 -fsS -H 'Content-Type: application/json' -d '{"question":"What is a Kubernetes Deployment?"}' http://localhost:8000/ask
+            curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://host.docker.internal:8000/health
+            curl --max-time 300 -fsS -H 'Content-Type: application/json' -d '{"question":"What is a Kubernetes Deployment?"}' http://host.docker.internal:8000/ask
         ''' } }
     }
 }
